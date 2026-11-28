@@ -1109,6 +1109,8 @@ app.use((err, _req, res, _next) => {
   // 깨진 JSON·과대 본문은 클라이언트 오류다(스택을 로그에 남길 일도 아니다).
   if (err.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON" });
   if (err.type === "entity.too.large") return res.status(413).json({ error: "Request body too large" });
+  // 깨진 퍼센트 인코딩(`/%c0`) 주소는 스캐너가 보내는 클라이언트 오류다 - 500 과 스택 로그로 운영 경보를 울리지 않는다(2026-11-28).
+  if (err instanceof URIError) return res.status(400).json({ error: "Bad request" });
   console.error("[GHS] Unhandled error:", err);
   res.status(500).json({ error: "Internal error" });
 });
