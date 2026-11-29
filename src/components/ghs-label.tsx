@@ -8,7 +8,7 @@ interface GhsLabelProps {
 
 const DANGER_WORDS = new Set(["Danger", "위험", "危険", "危险", "Gefahr", "Peligro", "Perigo", "อันตราย", "Nguy hiểm"]);
 
-// 라벨의 고정 표제. 각 언어의 GHS 공식 용어를 쓴다 — ko: 고용노동부 고시, ja: JIS Z 7253, zh: UN GHS 중문판,
+// 라벨의 고정 표제. 각 언어의 GHS 공식 용어를 쓴다. ko: 고용노동부 고시, ja: JIS Z 7253, zh: UN GHS 중문판,
 // de·fr·es·pt: EU CLP 규정의 각 언어판. th·vi 는 공식 용어를 확인하지 못해 영어로 둔다(틀린 표제보다 낫다).
 type LabelText = { signalWord: string; warning: string; hazard: string; precaution: string; supplier: string; noSupplier: string; emergency: string };
 const EN_TEXT: LabelText = {

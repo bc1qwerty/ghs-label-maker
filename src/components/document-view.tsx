@@ -81,7 +81,7 @@ export function DocumentView({ title, data, mode }: DocumentViewProps) {
         </h1>
       </div>
 
-      {/* Body — SDS sections get special rendering */}
+      {/* Body, SDS sections get special rendering */}
       {mode === "sds-convert" && data.sections && typeof data.sections === "object" ? (
         <div style={{ padding: "16px 24px" }}>
           {Object.entries(data.sections as Record<string, { title?: string; content?: string }>)

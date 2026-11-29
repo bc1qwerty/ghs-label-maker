@@ -42,7 +42,7 @@ export function PaymentModal({ pubkey, fileCount, onClose, onPaid }: PaymentModa
       // 429 with a JSON body of its own. fetch does not treat that as an error,
       // so the error object was being stored as the price: it is truthy, so it
       // passed the `batchPrice &&` render guard, and then `total` was undefined
-      // and `.toLocaleString()` threw — taking the payment modal down at the
+      // and `.toLocaleString()` threw, taking the payment modal down at the
       // moment of payment. Every other fetch in this codebase checks res.ok.
       fetch(`/api/payment/price/${fileCount}`)
         .then(r => (r.ok ? r.json() : null))
@@ -62,7 +62,7 @@ export function PaymentModal({ pubkey, fileCount, onClose, onPaid }: PaymentModa
 
   React.useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    // 처리 중 비활성화된 단추는 포커스를 잃어 opener 가 body 로 잡힌다 — 그때는 생성 단추로 돌려준다.
+    // 처리 중 비활성화된 단추는 포커스를 잃어 opener 가 body 로 잡힌다. 그때는 생성 단추로 돌려준다.
     return () => {
       const back = opener && opener !== document.body ? opener : document.querySelector<HTMLElement>('[data-testid="button-generate"]');
       back?.focus();
@@ -300,7 +300,7 @@ export function PaymentModal({ pubkey, fileCount, onClose, onPaid }: PaymentModa
 
             {expired ? (
               <p className="text-sm text-destructive text-center" role="alert" data-testid="invoice-expired">
-                This invoice has expired. Go back and create a new one — do not pay this one.
+                This invoice has expired. Go back and create a new one, do not pay this one.
               </p>
             ) : (
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">

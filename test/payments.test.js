@@ -25,7 +25,7 @@ test("calcBatchPrice: volume tiers and totals", () => {
   assert.equal(calcBatchPrice(0).total, 0);
 });
 
-test("settlePayment: idempotent — second settle returns null, credits added once", () => {
+test("settlePayment: idempotent, second settle returns null, credits added once", () => {
   const { db, stmts } = freshDb();
   const payment = seedPayment(stmts, { plan: "single" });
 
@@ -127,7 +127,7 @@ function seedCredits(stmts, pubkey, amount, plan = "single") {
   stmts.upsertCredits.run(pubkey, amount, plan, 0, amount, plan, 0);
 }
 
-test("reserveCredits: 원자적 — 잔액이 n 이상일 때만 성공하며 그만큼 차감", () => {
+test("reserveCredits: 원자적, 잔액이 n 이상일 때만 성공하며 그만큼 차감", () => {
   const { db, stmts } = freshDb();
   seedCredits(stmts, "pk1", 3, "single");
   assert.equal(reserveCredits(db, stmts, "pk1", 2), true);
@@ -136,7 +136,7 @@ test("reserveCredits: 원자적 — 잔액이 n 이상일 때만 성공하며 �
   assert.equal(stmts.getCredits.get("pk1").amount, 1);       // 변화 없음
 });
 
-test("reserveCredits: race 종료 — 1크레딧에 예약 두 번, 하나만 성공", () => {
+test("reserveCredits: race 종료, 1크레딧에 예약 두 번, 하나만 성공", () => {
   const { db, stmts } = freshDb();
   seedCredits(stmts, "pk1", 1, "single");
   const a = reserveCredits(db, stmts, "pk1", 1);
@@ -172,7 +172,7 @@ test("settlePaidUsage: 전량 실패면 예약 전액 환급", () => {
 
 // PLANS 에서 키를 지운 뒤 그 키로 만들어진 pending 인보이스가 결제되면,
 // completePayment 가 이미 paid 로 넘긴 뒤라 **돈만 받고 크레딧이 0**이 된다.
-// 이 손실 자체는 막을 수 없지만(라이트닝은 이미 수신됐다) **조용하면 안 된다** —
+// 이 손실 자체는 막을 수 없지만(라이트닝은 이미 수신됐다) **조용하면 안 된다**.
 // 로그가 없으면 사용자가 신고하기 전까지 아무도 모른다.
 test("settlePayment: 모르는 plan 은 크레딧 0 이지만 조용히 지나가지 않는다", () => {
   const { db, stmts } = freshDb();
@@ -212,7 +212,7 @@ test("settlePayment: 아는 plan 은 조용하다", () => {
 });
 
 // ─── 결제-후-모달-닫힘 재조정(2026-09-13 감사) ───
-// 정산이 열려 있는 모달의 /check 폴링에만 의존했다 — 결제 직후 탭을 닫으면
+// 정산이 열려 있는 모달의 /check 폴링에만 의존했다. 결제 직후 탭을 닫으면
 // sats 는 수취되고 크레딧은 영원히 안 붙었다. reconcilePendingPayments 가
 // /api/user 조회(로그인마다) 시점에 pending 인보이스를 phoenixd 로 확인해 정산한다.
 
@@ -304,7 +304,7 @@ test("trackUsage: 올리고 끊어도 추출이 끝나면 실제 성공 수로 �
   const { req, res } = fakeReqRes();
   const calls = [];
   trackUsage(req, res, (n) => calls.push(n));
-  res.emit("close"); // 클라이언트가 먼저 끊음 — 예전에는 여기서 0 으로 정산(전액 환급)
+  res.emit("close"); // 클라이언트가 먼저 끊음. 예전에는 여기서 0 으로 정산(전액 환급)
   assert.deepEqual(calls, []);
   req._usageCount = 3; // 추출 종료
   assert.deepEqual(calls, [3]);
@@ -422,7 +422,7 @@ test("같은 계정의 같은 크기 예약 둘: 정산은 하나씩만 닫는�
   assert.equal(stmts.listReservations.all().length, 1);
 });
 
-test("settlePayment: 닫힌(expired) 인보이스도 결제가 확인되면 적립한다 — paid 는 다시 못 넘긴다", () => {
+test("settlePayment: 닫힌(expired) 인보이스도 결제가 확인되면 적립한다. paid 는 다시 못 넘긴다", () => {
   const { db, stmts } = createDb(":memory:");
   stmts.createPayment.run("pk", "h-exp", 100, "single");
   stmts.expirePayment.run("h-exp");
@@ -455,7 +455,7 @@ test("reconcilePendingPayments: 닫은 지 얼마 안 된(만든 지 6시간 안
   assert.equal(asked, 1);
   assert.equal(stmts.getPayment.get("h-closed").status, "expired");
 
-  // 결제가 확인되면 열린 결제창 없이도 정산된다 — 한 번만.
+  // 결제가 확인되면 열린 결제창 없이도 정산된다. 한 번만.
   await reconcilePendingPayments(db, stmts, PLANS, "pk1", async () => true);
   assert.equal(stmts.getPayment.get("h-closed").status, "paid");
   const after = stmts.getCredits.get("pk1").amount;

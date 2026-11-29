@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 // getClientIp 게이트. 이 함수 하나가 rate limit 버킷과 익명 무료한도(FREE_LIMIT)
-// 카운트의 키를 동시에 만든다 — 틀리면 두 방어가 함께 무너진다.
+// 카운트의 키를 동시에 만든다. 틀리면 두 방어가 함께 무너진다.
 //
 // ⚠ 2026-09-07 사고: cf-connecting-ip 를 무조건 최우선으로 신뢰하고 있었다.
 //   ghs.txid.uk 앞에는 Cloudflare 가 없고 Caddy 가 직접 종단하므로 그 헤더는
@@ -34,7 +34,7 @@ test("CF 미사용(기본): 위조 cf-connecting-ip 는 무시하고 XFF 마지�
   const real = getClientIp(req({ "x-forwarded-for": "1.1.1.1, 203.0.113.9" }));
   assert.equal(real, "203.0.113.9");
 
-  // 위조 헤더를 얹어도 키가 바뀌면 안 된다 — 바뀌면 매 요청 새 버킷이 된다.
+  // 위조 헤더를 얹어도 키가 바뀌면 안 된다. 바뀌면 매 요청 새 버킷이 된다.
   for (const forged of ["203.0.113.1", "203.0.113.2", "8.8.8.8"]) {
     const got = getClientIp(req({ "cf-connecting-ip": forged, "x-forwarded-for": "1.1.1.1, 203.0.113.9" }));
     assert.equal(got, real, `위조 ${forged} 가 버킷 키를 바꿨다`);
@@ -59,7 +59,7 @@ test("TRUST_CF_HEADER=1 일 때만 cf-connecting-ip 를 신뢰한다", async () 
 });
 
 // 상태 변경 요청의 Origin 검사(crossOriginGuard). 쿠키가 Domain=.txid.uk 라 다른 서브도메인의 multipart POST 가
-// preflight 없이 쿠키를 싣고 온다 — 이 미들웨어가 그 유일한 방어다.
+// preflight 없이 쿠키를 싣고 온다. 이 미들웨어가 그 유일한 방어다.
 test("crossOriginGuard: 허용 출처·Origin 없음은 통과, 그 밖은 403, 읽기 요청은 보지 않는다", async () => {
   const { crossOriginGuard } = await import("../server/client-ip.js");
   const guard = crossOriginGuard(["https://ghs.txid.uk"]);

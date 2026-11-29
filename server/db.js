@@ -36,7 +36,7 @@ export function createDb(dbPath) {
       data TEXT,
       created_at INTEGER DEFAULT (unixepoch())
     );
-    -- 추출이 끝나기 전에 잡아 둔 유료 크레딧. 정산되면 지운다 — 기동 때 남아 있는 행은
+    -- 추출이 끝나기 전에 잡아 둔 유료 크레딧. 정산되면 지운다. 기동 때 남아 있는 행은
     -- 앞 프로세스가 정산하지 못하고 죽은 예약이라 환급한다(payments.js refundStaleReservations).
     CREATE TABLE IF NOT EXISTS reservations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,7 +51,7 @@ export function createDb(dbPath) {
 
   const stmts = {
     countByPubkey: db.prepare("SELECT COUNT(*) as cnt FROM usage WHERE pubkey = ?"),
-    // 익명 한도는 원본 IP 와 그 가명(ipTag) 둘 다로 센다 — 90일 지난 행은 가명만 남는다.
+    // 익명 한도는 원본 IP 와 그 가명(ipTag) 둘 다로 센다. 90일 지난 행은 가명만 남는다.
     // 자리는 셋: 원본 IP, 지금 비밀값의 가명, 옛 비밀값의 가명(countAnonByIp 가 채운다).
     countByIp: db.prepare("SELECT COUNT(*) as cnt FROM usage WHERE ip IN (?, ?, ?) AND pubkey IS NULL"),
     oldAnonIps: db.prepare("SELECT DISTINCT ip FROM usage WHERE pubkey IS NULL AND ip IS NOT NULL AND ip NOT LIKE 'h:%' AND created_at < unixepoch() - 86400 * 90"),
@@ -63,7 +63,7 @@ export function createDb(dbPath) {
       ON CONFLICT(pubkey) DO UPDATE SET amount=?, plan=?, plan_expires_at=?
     `),
     // 원자적 예약: 잔액이 충분할 때만(amount >= n) 한 번에 차감한다. changes===1
-    // 이어야 통과 — 동시 요청이 모두 checkUsage 를 지나쳐 1크레딧으로 N회
+    // 이어야 통과, 동시 요청이 모두 checkUsage 를 지나쳐 1크레딧으로 N회
     // 추출하던 TOCTOU 를 닫는다(2026-08-31 감사). 무료 팩(plan='free')은 제외.
     reserveCredits: db.prepare("UPDATE credits SET amount = amount - ? WHERE pubkey = ? AND amount >= ? AND plan != 'free'"),
     // 추출 실패분(예약했으나 못 쓴 크레딧) 환급.
@@ -79,14 +79,14 @@ export function createDb(dbPath) {
     getPayment: db.prepare("SELECT * FROM payments WHERE payment_hash = ?"),
     // 결제 후 모달이 닫혀 폴링이 죽은(paid-but-uncredited) 인보이스 재조정용.
     // 7일 창: 라이트닝 인보이스는 그 안에 만료되고, 전수 스캔을 피한다.
-    // 닫은(expired) 인보이스도 만든 지 6시간 안이면 한 번씩 더 본다 — 닫은 뒤 결제가 확인되는 경우(닫는 판정이
+    // 닫은(expired) 인보이스도 만든 지 6시간 안이면 한 번씩 더 본다. 닫은 뒤 결제가 확인되는 경우(닫는 판정이
     // 일렀거나 phoenixd 가 늦게 받아 준 경우)를 열린 결제창의 폴링 없이도 정산하기 위해서다. 그 뒤로는 묻지 않는다.
     getPendingPayments: db.prepare("SELECT * FROM payments WHERE pubkey = ? AND (status = 'pending' OR (status = 'expired' AND created_at > unixepoch() - 21600)) AND created_at > unixepoch() - 86400 * 7 ORDER BY created_at DESC LIMIT 50"),
     // Invoice expired and phoenixd confirmed it unpaid → it can never be paid; stop asking.
     expirePayment: db.prepare("UPDATE payments SET status = 'expired' WHERE payment_hash = ? AND status = 'pending'"),
     // Conditional flip: only one caller can ever transition pending → paid.
     // Concurrent /api/payment/check polls used to double-credit via the old
-    // unconditional UPDATE. 'expired' 도 받는다 — 닫은 뒤에 결제가 확인되면(phoenixd 가 늦게 받아 줬거나
+    // unconditional UPDATE. 'expired' 도 받는다. 닫은 뒤에 결제가 확인되면(phoenixd 가 늦게 받아 줬거나
     // 닫는 판정이 일렀던 경우) 돈만 받고 크레딧을 안 주는 일이 없어야 한다. paid → paid 는 여전히 불가.
     completePayment: db.prepare("UPDATE payments SET status = 'paid' WHERE payment_hash = ? AND status IN ('pending', 'expired')"),
     saveHistory: db.prepare("INSERT INTO history (pubkey, mode, filename, data) VALUES (?, ?, ?, ?)"),
@@ -103,13 +103,13 @@ export function createDb(dbPath) {
 }
 
 // 익명 사용량의 IP 가명. 서버 비밀값으로 만든 HMAC 이라 DB 만으로는 원래 IP 를 되짚을 수 없다.
-// 비밀값이 없으면(개발 환경) 원본을 그대로 돌려준다 — 한도 계산은 같고 가명화만 안 된다.
+// 비밀값이 없으면(개발 환경) 원본을 그대로 돌려준다. 한도 계산은 같고 가명화만 안 된다.
 export function ipTag(secret, ip) {
   if (!secret || !ip) return ip;
   return "h:" + createHmac("sha256", secret).update(String(ip)).digest("hex").slice(0, 32);
 }
 
-// 익명 IP 한 곳의 평생 사용 건수. secrets = [지금 비밀값, 옛 비밀값…] — 비밀값을 바꾼 뒤에도 옛 가명 행을 같이 센다.
+// 익명 IP 한 곳의 평생 사용 건수. secrets = [지금 비밀값, 옛 비밀값…], 비밀값을 바꾼 뒤에도 옛 가명 행을 같이 센다.
 export function countAnonByIp(stmts, secrets, ip) {
   const [now, old] = Array.isArray(secrets) ? secrets : [secrets];
   return stmts.countByIp.get(ip, ipTag(now, ip), ipTag(old || now, ip)).cnt;

@@ -27,13 +27,13 @@ GHS (Globally Harmonized System) hazard label generator. Full-stack app with a R
 ## Build & Run
 ```bash
 npm run dev       # Vite dev server (port 5173, proxies /api to :3100)
-                  # API 서버는 ALLOW_DEV_ORIGINS=1 npm run server — 상태를 바꾸는 /api 요청은 Origin 을 검사한다
+                  # API 서버는 ALLOW_DEV_ORIGINS=1 npm run server, 상태를 바꾸는 /api 요청은 Origin 을 검사한다
 npm run server    # Express backend (port 3100)
 npm run build     # Production build
 npm run start     # Build + start server
 npm test          # node --test (deploy.sh 도 먼저 돌린다)
 ```
-- Node 메이저는 `.nvmrc`(22) — VPS·CI 와 같다. 맥 기본 node(26)에선 better-sqlite3 ABI 가 안 맞아
+- Node 메이저는 `.nvmrc`(22), VPS·CI 와 같다. 맥 기본 node(26)에선 better-sqlite3 ABI 가 안 맞아
   테스트가 안 돈다: `PATH=/opt/homebrew/opt/node@24/bin:$PATH npm test` (맥엔 node@22 가 없다).
 
 ## Environment Variables
@@ -41,13 +41,13 @@ npm test          # node --test (deploy.sh 도 먼저 돌린다)
 - `LLM_LOCAL_URL` -- 기본 `http://127.0.0.1:8080/v1/chat/completions`
 - `LLM_LOCAL_TIMEOUT_MS` -- 기본 180000 (로컬은 생성이 직렬이라 넉넉히)
 - `LLM_FALLBACK=off` -- 폴백을 끄고 로컬 전용으로 (기본은 켜짐)
-- `GHS_IP_SECRET` -- 90일 지난 익명 사용 행의 IP 를 HMAC 가명으로 바꿀 때 쓰는 비밀값. 없으면 DB 옆 `server/.ghs-ip-secret`(0600)을 처음 기동 때 만들어 쓴다. **이 파일을 잃으면 가명 행이 안 맞아 그 IP 들의 무료 3건이 다시 열린다** — `~/backup-ghs-db.sh`(정본 ops-scripts `vps/home-ubuntu/`)가 백업 사본 안의 `_ghs_ip_secret` 표에 함께 싣는다(복구: `SELECT writefile('.ghs-ip-secret', v) FROM _ghs_ip_secret` 뒤 chmod 600). `.gitignore` 대상, `deploy.sh` 가 지우지 않는다. `GHS_IP_SECRET` env 로 줄 때는 그 값을 따로 보관할 것. «다른 요청이 무료분을 잡아 유료로 낸» 건의 환급 기록(`blockedPaid`)은 메모리라, 그 사이 재시작하면 그 몫(보통 1~2크레딧)은 환급되지 않는다(사용자에게 불리한 쪽, 배포 순간에만).
+- `GHS_IP_SECRET` -- 90일 지난 익명 사용 행의 IP 를 HMAC 가명으로 바꿀 때 쓰는 비밀값. 없으면 DB 옆 `server/.ghs-ip-secret`(0600)을 처음 기동 때 만들어 쓴다. **이 파일을 잃으면 가명 행이 안 맞아 그 IP 들의 무료 3건이 다시 열린다**: `~/backup-ghs-db.sh`(정본 ops-scripts `vps/home-ubuntu/`)가 백업 사본 안의 `_ghs_ip_secret` 표에 함께 싣는다(복구: `SELECT writefile('.ghs-ip-secret', v) FROM _ghs_ip_secret` 뒤 chmod 600). `.gitignore` 대상, `deploy.sh` 가 지우지 않는다. `GHS_IP_SECRET` env 로 줄 때는 그 값을 따로 보관할 것. «다른 요청이 무료분을 잡아 유료로 낸» 건의 환급 기록(`blockedPaid`)은 메모리라, 그 사이 재시작하면 그 몫(보통 1~2크레딧)은 환급되지 않는다(사용자에게 불리한 쪽, 배포 순간에만).
   - 2026-11-14 17:23~18:12 에는 `PHOENIXD_PASSWORD` 파생값으로 가명화했다. 그 몇 행은 지금도 옛 파생값으로 함께 대조하지만, 결제 비밀번호를 바꾸면 더는 맞지 않는다(한 번만 생긴 일이라 그대로 둔다).
 
 ## AI 경로 (2026-08-21)
 추출은 **mac 의 로컬 MLX 서버**에서 돈다. 앱은 VPS 에 있으므로 mac 이 여는 SSH
 역터널(`~/bin/mlx-tunnel.sh`, launchd `uk.txid.mlx-tunnel`)을 통해 VPS 의
-`127.0.0.1:8080` 으로 보인다. 실패하면 Claude Haiku 로 폴백한다 — 결제한
+`127.0.0.1:8080` 으로 보인다. 실패하면 Claude Haiku 로 폴백한다. 결제한
 사용자가 mac 상태에 인질로 잡히지 않게 하려는 것이다.
 
 ⚠**폴백은 조용하다.** 로컬이든 Claude 든 정상 JSON 을 돌려주므로 응답만 봐서는

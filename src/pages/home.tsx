@@ -17,7 +17,7 @@ import { GhsData } from "@/types";
 
 type Mode = "ghs" | "transport" | "dgd" | "sds-convert" | "un383";
 
-// 서버 multer 상한(upload.array("files", 10))과 짝 — 넘기면 multer 가
+// 서버 multer 상한(upload.array("files", 10))과 짝, 넘기면 multer 가
 // LIMIT_UNEXPECTED_FILE 로 요청 전체를 거부하므로 선택 단계에서 자른다.
 const MAX_FILES = 10;
 
@@ -73,7 +73,7 @@ export default function Home() {
 
   // Listen for auth state changes from txid-auth.js
   // 인증은 함대 공용 세션 쿠키(txid_session, HttpOnly)로만 한다. 예전에는 fetch 를 가로채 세션 토큰을
-  // localStorage 에 복사해 X-Auth-Token 으로 보냈다 — HttpOnly 로 지키는 토큰을 JS 가 읽는 곳에 한 벌 더
+  // localStorage 에 복사해 X-Auth-Token 으로 보냈다. HttpOnly 로 지키는 토큰을 JS 가 읽는 곳에 한 벌 더
   // 두는 일이라 걷었다. 이미 저장된 사본도 지운다.
   React.useEffect(() => {
     try { localStorage.removeItem("ghs-auth-token"); } catch {}
@@ -221,7 +221,7 @@ export default function Home() {
       const endpoint = endpointMap[mode];
       const response = await fetch(endpoint, {
         method: "POST",
-        // 로그인 상태라고 믿고 보낸다는 표시 — 서버 세션이 만료됐으면 익명 무료분으로 처리하지 않고 401 을 준다.
+        // 로그인 상태라고 믿고 보낸다는 표시, 서버 세션이 만료됐으면 익명 무료분으로 처리하지 않고 401 을 준다.
         headers: userPubkey ? { "X-Ghs-Expect-Session": "1" } : undefined,
         body: formData,
       });
@@ -235,7 +235,7 @@ export default function Home() {
       if (response.status === 402) {
         const err = await response.json().catch(() => ({})) as { needsLogin?: boolean; message?: string; credits?: number; freeRemaining?: number };
         if (err.needsLogin) {
-          // SDK 는 로그인 상태인데 서버 세션만 만료된 경우에도 needsLogin 이 온다 — 결제창이 아니라 로그인 창.
+          // SDK 는 로그인 상태인데 서버 세션만 만료된 경우에도 needsLogin 이 온다. 결제창이 아니라 로그인 창.
           requestLogin(userPubkey ? "Your session expired. Please login again." : "Free trial exhausted. Please login and purchase credits.");
         } else {
           // 무료분이나 크레딧이 남았는데 파일 수가 더 많은 경우는 서버가 그 사실을 문구로 준다.
@@ -258,7 +258,7 @@ export default function Home() {
       const data = (await response.json()) as BatchResultItem[];
       setResults(data);
       setProcessingStatus("done");
-      // 크레딧·사용 수·기록은 추출로 바뀐다 — 새로고침 없이 다시 읽는다.
+      // 크레딧·사용 수·기록은 추출로 바뀐다. 새로고침 없이 다시 읽는다.
       fetchUserInfo();
     } catch (err) {
       setApiError("Network error. Please check your connection and try again.");
@@ -275,7 +275,7 @@ export default function Home() {
   };
 
   const handlePrint = () => {
-    // A4 보다 긴 라벨은 인쇄에서 여러 쪽으로 쪼개진다 — PDF 내려받기·/print 와 같이 한 장에 들어가게 줄였다가 되돌린다.
+    // A4 보다 긴 라벨은 인쇄에서 여러 쪽으로 쪼개진다. PDF 내려받기·/print 와 같이 한 장에 들어가게 줄였다가 되돌린다.
     const A4_RATIO = 1123 / 794;
     const labels = Array.from(labelContainerRef.current?.querySelectorAll<HTMLElement>(
       '[data-testid="ghs-label-container"], [data-testid="transport-label-container"]') ?? []);
@@ -327,7 +327,7 @@ export default function Home() {
         await toJpeg(el, captureOpts);
         const imgData = await toJpeg(el, captureOpts);
 
-        // Label is designed at A4 ratio — fill page with minimal margin
+        // Label is designed at A4 ratio, fill page with minimal margin
         const maxW = pageW - margin * 2;
         const maxH = pageH - margin * 2;
 
@@ -443,7 +443,7 @@ export default function Home() {
 
       <main className="container mx-auto px-4 py-8 w-full min-w-0">
         {processingStatus !== "done" ? (
-          /* Upload Section — 2-column layout */
+          /* Upload Section, 2-column layout */
           <div className="max-w-5xl mx-auto">
             <div className="xl:grid xl:grid-cols-[300px_1fr_260px] lg:grid lg:grid-cols-[280px_1fr] lg:gap-6">
 
@@ -453,7 +453,7 @@ export default function Home() {
                 {/* Notice */}
                 <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-muted-foreground leading-relaxed">
                   <p className="font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Free Trial</p>
-                  <p>Your first 3 extractions are free — sign in with a Lightning wallet, no payment needed. After that, pay per use with Bitcoin Lightning. No subscriptions, no hidden fees.</p>
+                  <p>Your first 3 extractions are free, sign in with a Lightning wallet, no payment needed. After that, pay per use with Bitcoin Lightning. No subscriptions, no hidden fees.</p>
                 </div>
 
                 {/* How it works */}
@@ -736,7 +736,7 @@ export default function Home() {
                         <p className="text-[10px] text-muted-foreground">Used</p>
                       </div>
                     </div>
-                    {/* Credits never expire, so there is no "Expires" row —
+                    {/* Credits never expire, so there is no "Expires" row,
                         say so instead, since a balance with no stated end date
                         otherwise reads as an oversight. */}
                     {userInfo.plan !== "free" && (

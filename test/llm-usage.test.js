@@ -11,7 +11,7 @@ import path from "node:path";
 // 없었다. 이제 과금된 호출마다 ~/.ai-usage/YYYY-MM-DD.jsonl 에 한 줄 남긴다
 // (형식은 content-engine·news-summary-bot 원장과 동일).
 //
-// 여기서는 실제 Anthropic 을 부르지 않는다 — 가짜 엔드포인트로 폴백 경로만 태운다.
+// 여기서는 실제 Anthropic 을 부르지 않는다. 가짜 엔드포인트로 폴백 경로만 태운다.
 // (별도 파일인 이유: LLM_LOCAL_URL 은 모듈 로드 시점에 const 로 굳으므로 import
 //  순서를 제어해야 한다. node --test 는 파일마다 새 프로세스다.)
 
@@ -24,7 +24,7 @@ const utcDay = () => new Date().toISOString().slice(0, 10);
 
 let complete;
 let server;
-let localOk = false; // 로컬 MLX 를 살릴지 죽일지 — 테스트마다 뒤집는다
+let localOk = false; // 로컬 MLX 를 살릴지 죽일지, 테스트마다 뒤집는다
 let anthropicCalls = 0;
 
 function freshHome(tag) {
@@ -98,7 +98,7 @@ test("폴백 1회가 ~/.ai-usage 원장에 형제 서비스와 같은 형식으�
   assert.equal(e.max_tokens, 256);
   assert.equal(e.host, os.hostname().split(".")[0]);
   assert.match(e.ts, /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/);
-  // API 가 돌려준 실측 토큰 — 추정치만으로는 과금액을 못 센다.
+  // API 가 돌려준 실측 토큰, 추정치만으로는 과금액을 못 센다.
   assert.equal(e.input_tokens, 11);
   assert.equal(e.output_tokens, 7);
   // 폴백 사유가 남아야 pm2 로그가 지워진 뒤에도 "왜 과금됐나" 를 안다.
@@ -118,7 +118,7 @@ test("로컬이 성공하면 원장에 남기지 않는다 (과금된 호출만 
   assert.equal(text, "local-answer");
 
   assert.equal(anthropicCalls, before, "로컬 성공인데 Anthropic 을 불렀다");
-  assert.equal(fs.existsSync(path.join(home, ".ai-usage")), false, "로컬 호출은 무료 — 원장에 남으면 안 된다");
+  assert.equal(fs.existsSync(path.join(home, ".ai-usage")), false, "로컬 호출은 무료, 원장에 남으면 안 된다");
 });
 
 test("원장 기록이 실패해도 폴백 응답은 산다", async () => {

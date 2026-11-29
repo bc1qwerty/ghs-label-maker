@@ -27,7 +27,7 @@ const FALLBACK_ENABLED = process.env.LLM_FALLBACK !== "off";
 let _anthropic;
 const getAnthropic = () => (_anthropic ??= new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY }));
 
-// 관측용 카운터. /api/health 가 노출한다 — 폴백이 조용히 상시화되면
+// 관측용 카운터. /api/health 가 노출한다. 폴백이 조용히 상시화되면
 // "로컬로 바꿨다"는 말만 남고 실제로는 계속 과금되는 상태가 되기 때문이다.
 export const llmStats = { local: 0, fallback: 0, failed: 0, lastFallbackReason: null, lastFallbackAt: 0 };
 
@@ -57,7 +57,7 @@ async function callLocal(prompt, maxTokens) {
 }
 
 // 폴백 1회 = 종량 과금(ANTHROPIC_API_KEY) 1회다. 그런데 위 카운터는 메모리라
-// pm2 restart 마다 0 으로 돌아가고 console.warn 은 pm2-logrotate 가 지운다 —
+// pm2 restart 마다 0 으로 돌아가고 console.warn 은 pm2-logrotate 가 지운다.
 // 지금까지 "언제부터 얼마나 썼나" 를 사후에 알 방법이 아예 없었다. 그래서 과금된
 // 호출만 원장에 한 줄씩 남긴다. 형식·경로는 content-engine(lib/providers.mjs) 및
 // news-summary-bot(internal/llm/usage.go) 이 쓰는 ~/.ai-usage/YYYY-MM-DD.jsonl 과
@@ -65,7 +65,7 @@ async function callLocal(prompt, maxTokens) {
 //
 // ⚠이 코드는 VPS pm2 에서 도니 원장도 VPS 홈(/home/ubuntu/.ai-usage)에 쌓인다.
 //   맥의 원장과는 host 필드로 갈린다. HOME 은 모듈 로드가 아니라 호출 시점에
-//   읽는다 — 이 파일 위쪽 lazy init 주석과 같은 이유다.
+//   읽는다. 이 파일 위쪽 lazy init 주석과 같은 이유다.
 // ⚠기록 실패는 삼킨다. 원장 때문에 사용자 추출이 죽으면 안 된다.
 function logUsage(model, prompt, maxTokens, reason, usage) {
   try {
@@ -80,7 +80,7 @@ function logUsage(model, prompt, maxTokens, reason, usage) {
       prompt_chars: prompt.length,
       prompt_tokens_estimate: Math.ceil(prompt.length / 4),
       max_tokens: maxTokens ?? null,
-      // 여기는 추정이 아니라 API 가 돌려준 실측이다 — 형제 원장에는 없는 필드지만
+      // 여기는 추정이 아니라 API 가 돌려준 실측이다. 형제 원장에는 없는 필드지만
       // 공통 필드를 건드리지 않으므로 합산은 그대로 된다.
       input_tokens: usage?.input_tokens ?? null,
       output_tokens: usage?.output_tokens ?? null,
@@ -97,7 +97,7 @@ async function callFallback(prompt, maxTokens, reason) {
     messages: [{ role: "user", content: prompt }],
   });
   // 응답이 온 시점에 이미 과금됐다. 본문이 비어 아래에서 throw 하더라도 원장에는
-  // 남겨야 한다 — 원장은 "성공한 추출" 이 아니라 "청구될 호출" 을 세는 것이다.
+  // 남겨야 한다. 원장은 "성공한 추출" 이 아니라 "청구될 호출" 을 세는 것이다.
   logUsage(`claude/${FALLBACK_MODEL}`, prompt, maxTokens, reason, message.usage);
   const text = message.content[0]?.type === "text" ? message.content[0].text : "";
   if (!text) throw new Error("fallback LLM returned empty response");
@@ -106,7 +106,7 @@ async function callFallback(prompt, maxTokens, reason) {
 
 /**
  * 프롬프트를 돌려 원문 텍스트를 반환한다. 로컬 → (실패 시) Claude.
- * 둘 다 실패하면 throw 한다 — 호출부가 사용자용 에러로 바꾼다.
+ * 둘 다 실패하면 throw 한다. 호출부가 사용자용 에러로 바꾼다.
  */
 export async function complete(prompt, maxTokens, logTag = "llm") {
   try {
@@ -120,7 +120,7 @@ export async function complete(prompt, maxTokens, logTag = "llm") {
       console.error(`[${logTag}] local LLM failed and fallback is off: ${reason}`);
       throw err;
     }
-    console.warn(`[${logTag}] local LLM failed (${reason}) — falling back to ${FALLBACK_MODEL}`);
+    console.warn(`[${logTag}] local LLM failed (${reason}), falling back to ${FALLBACK_MODEL}`);
     llmStats.fallback++;
     llmStats.lastFallbackReason = reason;
     llmStats.lastFallbackAt = Math.floor(Date.now() / 1000);
@@ -140,7 +140,7 @@ export async function complete(prompt, maxTokens, logTag = "llm") {
  * 덧붙이기도 한다. 기존 코드의 `/\{[\s\S]*\}/` 는 탐욕적이라 대개 통했지만,
  * 본문 뒤에 중괄호가 하나라도 더 있으면 거기까지 삼켜 파싱이 깨진다.
  * 그래서 ①펜스를 먼저 벗기고 ②첫 `{` 부터 **짝이 맞는** `}` 까지만 자른다.
- * 문자열 리터럴 안의 중괄호는 세지 않는다 — H/P 문구에 실제로 들어온다.
+ * 문자열 리터럴 안의 중괄호는 세지 않는다. H/P 문구에 실제로 들어온다.
  */
 export function extractJson(raw) {
   if (!raw) return null;

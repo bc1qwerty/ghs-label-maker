@@ -40,7 +40,7 @@ test("추출 흐름: 작은 PDF·무료 한도 경합·운송 불리언·문서 
     + "INSERT INTO users VALUES(1,'pkbuyer'); INSERT INTO sessions VALUES('tokbuyer',1,unixepoch()+9999);"
     + ["mix", "nocred", "part", "short", "full", "race", "racetwo"].map((n, i) => `INSERT INTO users VALUES(${i + 2},'pk${n}'); INSERT INTO sessions VALUES('tok${n}',${i + 2},unixepoch()+9999);`).join(""));
   auth.close();
-  // 크레딧을 먼저 산 새 계정 — 무료 3건을 아직 안 썼다.
+  // 크레딧을 먼저 산 새 계정, 무료 3건을 아직 안 썼다.
   {
     const { db: seed } = (await import("../server/db.js")).createDb(path.join(tmp, "ghs.db"));
     seed.prepare("INSERT INTO credits (pubkey, amount, plan, plan_expires_at) VALUES ('pkbuyer', 5, 'credits', 0)").run();
@@ -52,7 +52,7 @@ test("추출 흐름: 작은 PDF·무료 한도 경합·운송 불리언·문서 
     seed.close();
   }
 
-  // 프롬프트 안의 표식(MARK-xxxx)을 제품명으로 되돌려 준다 — 어느 PDF 의 본문이 LLM 에 갔는지 보인다.
+  // 프롬프트 안의 표식(MARK-xxxx)을 제품명으로 되돌려 준다. 어느 PDF 의 본문이 LLM 에 갔는지 보인다.
   const llm = http.createServer((req, res) => {
     let body = "";
     req.on("data", (d) => { body += d; });
@@ -118,7 +118,7 @@ test("추출 흐름: 작은 PDF·무료 한도 경합·운송 불리언·문서 
   const burst = await Promise.all(Array.from({ length: 4 }, (_, i) => send("/api/ghs/extract-batch", "files", [`b${i}x`, `b${i}y`, `b${i}z`], "10.2.0.1")));
   assert.deepEqual(burst.map((r) => r.status).sort(), [200, 402, 402, 402]);
 
-  // 크레딧을 먼저 산 계정도 무료 3건을 먼저 쓴다 — 예전엔 유료 사용이 usage 를 채워 무료분이 사라졌다.
+  // 크레딧을 먼저 산 계정도 무료 3건을 먼저 쓴다. 예전엔 유료 사용이 usage 를 채워 무료분이 사라졌다.
   const asBuyer = async (mark) => {
     const fd = new FormData();
     fd.append("language", "en");
@@ -183,7 +183,7 @@ test("추출 흐름: 작은 PDF·무료 한도 경합·운송 불리언·문서 
   assert.deepEqual(state("full"), { credits: 3, used: 5, reserved: 0 });
 
   // 동시 요청: 무료분을 잡아 둔 요청이 실패해 무료분이 돌아오면, 그 사이 유료로 들어온 요청은 정산 때 무료로 돌린다.
-  // 크레딧 2 인 새 계정 — A(2파일, 느림)·B(1파일, 실패)·C(1파일) 순으로 거의 동시에. 성공 3건 = 무료 3건이라 차감 0.
+  // 크레딧 2 인 새 계정, A(2파일, 느림)·B(1파일, 실패)·C(1파일) 순으로 거의 동시에. 성공 3건 = 무료 3건이라 차감 0.
   const raceA = batchAs("race", ["slow1", "slow2"]);
   await new Promise((r) => setTimeout(r, 60));
   const raceB = batchAs("race", ["bad5"]);
@@ -197,7 +197,7 @@ test("추출 흐름: 작은 PDF·무료 한도 경합·운송 불리언·문서 
   assert.deepEqual(state("race"), { credits: 1, used: 4, reserved: 0 });
 
   // 반대 순서: 유료로 먼저 정산된 뒤에 무료분을 잡고 있던 요청이 실패해 돌려주면 그만큼 환급한다.
-  // 크레딧 5 인 새 계정 — A(2파일, 느림, 1개 실패)·B(3파일). 성공 4건 = 무료 3 + 유료 1.
+  // 크레딧 5 인 새 계정, A(2파일, 느림, 1개 실패)·B(3파일). 성공 4건 = 무료 3 + 유료 1.
   const twoA = batchAs("racetwo", ["slowa", "slowbad"]);
   await new Promise((r) => setTimeout(r, 60));
   const twoB = batchAs("racetwo", ["t1", "t2", "t3"]);

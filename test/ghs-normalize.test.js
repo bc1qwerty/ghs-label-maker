@@ -96,7 +96,7 @@ test("신호어: 위험이 확정되는 H 코드가 있으면 AI 가 «경고» 
   assert.equal(ko(["H225 고인화성 액체 및 증기", "H319 눈 자극"], "경고"), "위험");
   assert.equal(ko(["H301 삼키면 유독함"], "경고"), "위험");
   assert.equal(ko(["H226 인화성 액체 및 증기", "H319 눈 자극"], "경고"), "경고");
-  // 구분에 따라 갈리는 코드(H228)만 있으면 코드로 못 정한다 — AI 값을 둔다.
+  // 구분에 따라 갈리는 코드(H228)만 있으면 코드로 못 정한다. AI 값을 둔다.
   assert.equal(ko(["H228 인화성 고체"], "경고"), "경고");
   // 영어 라벨은 그 언어의 단어로.
   assert.equal(normalizeGhsData({ ...base, signalWord: "Warning", hazardStatements: ["H314 Causes severe skin burns"] }, {}, { danger: "Danger" }).signalWord, "Danger");

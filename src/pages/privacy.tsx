@@ -65,7 +65,7 @@ export default function Privacy() {
               IP address of the request. If you are signed in, the IP address in these records
               is deleted after ninety (90) days. If you are not signed in, the IP address is the
               only key for the lifetime free-tier limit, so after ninety days it is replaced with
-              a pseudonym — a keyed hash that cannot be turned back into the address — which is
+              a pseudonym, a keyed hash that cannot be turned back into the address, which is
               used only for that count. IP addresses are not used for advertising or for tracking
               across other sites.
             </p>
@@ -84,7 +84,7 @@ export default function Privacy() {
             <p>The Service relies on the following third parties to operate:</p>
             <ul className="list-disc pl-6 space-y-1">
               <li>
-                <strong>AI extraction</strong> — the extracted document text is normally
+                <strong>AI extraction</strong>, the extracted document text is normally
                 processed by a language model running on a machine operated by the Service's
                 operator; in that case it is not sent to any third party. Only if that model is
                 unavailable is the text sent to <strong>Anthropic (Claude API)</strong> instead.
@@ -92,7 +92,7 @@ export default function Privacy() {
                 policy for details.
               </li>
               <li>
-                <strong>api.txid.uk</strong> — provides Lightning Network authentication and
+                <strong>api.txid.uk</strong>, provides Lightning Network authentication and
                 stores the mapping between your Lightning pubkey and the Service's internal user
                 record.
               </li>

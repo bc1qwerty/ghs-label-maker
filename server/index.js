@@ -14,10 +14,10 @@ import { getClientIp, crossOriginGuard } from "./client-ip.js";
 import { isDangerWord, normalizeGhsData, pdfBytes, shapeDocument } from "./ghs-normalize.js";
 
 // Load .env from the working directory (node 22+ builtin). The VPS pm2
-// process used to depend on env vars captured at first `pm2 start` — a
+// process used to depend on env vars captured at first `pm2 start`, a
 // reboot + resurrect would have silently dropped ANTHROPIC_API_KEY and
 // PHOENIXD_PASSWORD (payments + AI dead, /api/health still green).
-try { process.loadEnvFile(); } catch { /* no .env in dev — fine */ }
+try { process.loadEnvFile(); } catch { /* no .env in dev, fine */ }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -41,7 +41,7 @@ const FREE_LIMIT = 3;
 const PHOENIXD_URL = process.env.PHOENIXD_URL || "http://127.0.0.1:9740";
 const PHOENIXD_PASSWORD = process.env.PHOENIXD_PASSWORD || "";
 // 익명 사용량의 IP 가명에 쓰는 비밀값(GHS_IP_SECRET, 없으면 DB 옆 .ghs-ip-secret 파일). 결제 비밀번호와 독립이다.
-// 예전엔 PHOENIXD_PASSWORD 에서 파생했다 — 그때 가명화된 행이 있을 수 있어 옛 값도 대조에 넣는다.
+// 예전엔 PHOENIXD_PASSWORD 에서 파생했다. 그때 가명화된 행이 있을 수 있어 옛 값도 대조에 넣는다.
 const IP_SECRET = loadIpSecret(GHS_DB_PATH, process.env.GHS_IP_SECRET || "", { fs, path, randomBytes });
 const IP_SECRETS = [IP_SECRET, PHOENIXD_PASSWORD ? `ghs-usage-ip:${PHOENIXD_PASSWORD}` : ""];
 
@@ -73,7 +73,7 @@ function releaseAiSlot() {
 //   credentials:true 와 함께이므로, 피해자 기기에서 도는 임의의 로컬 프로그램이
 //   그 포트를 잡으면 세션을 실은 요청을 이 API 에 보낼 수 있다. api.txid.uk 가
 //   같은 이유로 와일드카드 오리진을 걷어낸 전례가 있다(log.txid.uk 건).
-//   ⚠ NODE_ENV 로 판정하지 않는다 — VPS pm2 프로세스에는 NODE_ENV 가 아예 없어서
+//   ⚠ NODE_ENV 로 판정하지 않는다. VPS pm2 프로세스에는 NODE_ENV 가 아예 없어서
 //     "production 이 아니면 허용"이 곧 "언제나 허용"이 된다(pm2 describe 로 확인).
 //     기본값을 안전한 쪽에 두고 로컬에서만 명시적으로 켠다(TRUST_CF_HEADER 와 같은 방식).
 const DEV_ORIGINS = ["http://localhost:5173", "http://localhost:3100"];
@@ -89,7 +89,7 @@ app.use(cors({
 // (→ 피해자 크레딧으로 추출). Origin 이 없는 요청(curl·서버 간 호출)은 브라우저 공격 경로가 아니라 통과.
 app.use("/api", crossOriginGuard(ALLOWED_ORIGINS));
 app.use(express.json());
-// Vite 산출물 /assets/* 는 파일명에 콘텐츠 해시가 있어 내용이 바뀌면 이름도 바뀐다 —
+// Vite 산출물 /assets/* 는 파일명에 콘텐츠 해시가 있어 내용이 바뀌면 이름도 바뀐다.
 // 1년 immutable 로 두면 재방문마다 에셋마다 재검증 왕복이 없다(CF 없이 Caddy 직결이라
 // 기본값 max-age=0 이 그대로 브라우저에 닿았다, 2026-09-29 실측). index.html 과
 // public/ 의 파일은 해시가 없으니 아래 기본값(재검증) 그대로 둔다.
@@ -103,7 +103,7 @@ try {
   authDb = new Database(AUTH_DB_PATH, { readonly: true, fileMustExist: true });
   console.log("[GHS] Connected to auth DB:", AUTH_DB_PATH);
 } catch (e) {
-  console.warn("[GHS] Auth DB not available:", e.message, "— auth will be disabled");
+  console.warn("[GHS] Auth DB not available:", e.message, "auth will be disabled");
 }
 const authStmt = authDb ? authDb.prepare("SELECT u.pubkey FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ? AND s.expires_at > unixepoch()") : null;
 
@@ -121,7 +121,7 @@ function readCookie(req, name) {
   if (!c) return null;
   const m = c.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]+)"));
   if (!m) return null;
-  // 깨진 퍼센트 인코딩(`%E0%A4%A`)은 URIError 를 던진다 — 로그아웃으로 읽는다.
+  // 깨진 퍼센트 인코딩(`%E0%A4%A`)은 URIError 를 던진다. 로그아웃으로 읽는다.
   try { return decodeURIComponent(m[1]); } catch { return null; }
 }
 
@@ -145,16 +145,16 @@ async function getUserPubkey(req) {
 
 
 // ─── Auth & Usage check middleware ───
-// 사용량 정산은 trackUsage(payments.js) 가 한 번만 한다 — 조기 끊김 처리는 거기 주석.
+// 사용량 정산은 trackUsage(payments.js) 가 한 번만 한다. 조기 끊김 처리는 거기 주석.
 // 무료 한도는 추출이 끝나야 usage 에 적힌다. 그 사이의 동시 요청이 같은 잔여분을 보고 전부 통과하지
 // 않게, 통과시킨 무료 건수를 정산 때까지 키(pubkey 또는 ip)별로 잡아 둔다.
 const pendingFree = new Map();
 // 다른 요청이 무료분을 잡고 있어서 유료로 낸 건수(pubkey 별). 그 요청이 실패해 무료분을 못 쓰고 돌려주면
-// 그만큼 크레딧을 돌려준다 — 정산 순서에 따라 무료 3건 중 일부가 과금으로 바뀌던 것(2026-11-14 감사).
+// 그만큼 크레딧을 돌려준다. 정산 순서에 따라 무료 3건 중 일부가 과금으로 바뀌던 것(2026-11-14 감사).
 const blockedPaid = new Map();
 // 통과시켜 아직 끝나지 않은 파일 수. aiQueue.length 는 pdf 파싱 뒤에야 늘어 동시 요청이 상한을 함께 지나간다.
 let inflightFiles = 0;
-// 실패한 추출은 과금도 무료 한도 차감도 없다 — 그것만으로 LLM 을 계속 부를 수 있어 IP 별로 시간당 묶는다.
+// 실패한 추출은 과금도 무료 한도 차감도 없다. 그것만으로 LLM 을 계속 부를 수 있어 IP 별로 시간당 묶는다.
 const FAIL_LIMIT = 20;
 const failures = new Map(); // ip → { windowStart, count }
 setInterval(() => {
@@ -191,7 +191,7 @@ function admitUsage(req, res, next, ip, authInfo) {
     }
     noteFailures(ip, fileCount - success);
     if (authInfo.type === "paid") {
-      // 성공분은 무료분부터 채운다 — 실패한 파일이 있어도 무료분을 먼저 쓴 것으로 치고 나머지만 과금한다.
+      // 성공분은 무료분부터 채운다. 실패한 파일이 있어도 무료분을 먼저 쓴 것으로 치고 나머지만 과금한다.
       const freeUsed = Math.min(success, freePart);
       // 입장 때는 다른 요청이 잡아 둔 무료분 때문에 유료로 들어왔어도, 그 요청이 실패해 무료분이 돌아왔으면
       // 지금 남은 무료 여유만큼은 무료로 돌린다(동기 구간이라 다른 정산과 섞이지 않는다).
@@ -204,7 +204,7 @@ function admitUsage(req, res, next, ip, authInfo) {
       if (freeUsed + extra > 0) recordUsageImpl(db, stmts, authInfo.pubkey, ip, freeUsed + extra);
       const paidUsed = success - freeUsed - extra;
       settlePaidUsageImpl(db, stmts, authInfo.pubkey, ip, authInfo.reserved, paidUsed, authInfo.reservationId);
-      // 아직 다른 요청이 잡고 있는 무료분 때문에 낸 몫은 적어 둔다 — 그 요청이 무료분을 돌려주면 환급한다.
+      // 아직 다른 요청이 잡고 있는 무료분 때문에 낸 몫은 적어 둔다. 그 요청이 무료분을 돌려주면 환급한다.
       const blocked = Math.min(paidUsed, pendingFree.get(authInfo.pubkey) || 0);
       if (blocked > 0) blockedPaid.set(authInfo.pubkey, (blockedPaid.get(authInfo.pubkey) || 0) + blocked);
     } else {
@@ -238,7 +238,7 @@ async function checkUsage(req, res, next) {
   }
 
   if (pubkey) {
-    // 무료 체험(로그인)을 크레딧보다 먼저 쓴다 — 크레딧을 먼저 사면 유료 사용이 usage 를 채워 무료 3건이 사라졌다.
+    // 무료 체험(로그인)을 크레딧보다 먼저 쓴다. 크레딧을 먼저 사면 유료 사용이 usage 를 채워 무료 3건이 사라졌다.
     // 카운트 기반이고 돈이 안 걸려 예약 없이 둔다.
     const { cnt } = stmts.countByPubkey.get(pubkey);
     const freeLeft = Math.max(0, FREE_LIMIT - cnt - (pendingFree.get(pubkey) || 0));
@@ -250,14 +250,14 @@ async function checkUsage(req, res, next) {
     // 요청이 모두 checkUsage 를 지나쳐 1크레딧으로 N회 추출하던 TOCTOU 를 닫는다
     // (2026-08-31 감사). 크레딧은 만료되지 않으므로 잔액 리셋은 하지 않는다.
     // 추출 실패분은 응답 정산에서 환급된다.
-    // 무료분이 남은 묶음은 남은 무료분을 먼저 쓰고 나머지만 예약한다 — 통째로 유료 처리하면 무료분이 그대로 사라졌다.
+    // 무료분이 남은 묶음은 남은 무료분을 먼저 쓰고 나머지만 예약한다. 통째로 유료 처리하면 무료분이 그대로 사라졌다.
     const paidPart = fileCount - freeLeft;
     const reservationId = fileCount > 0 ? reserveImpl(db, stmts, pubkey, paidPart) : 0;
     if (reservationId) {
       return admitUsage(req, res, next, ip, { pubkey, type: "paid", reserved: paidPart, freePart: freeLeft, reservationId, fileCount });
     }
 
-    // 여기 왔다면 (남은 무료분 + 크레딧)이 요청한 파일 수보다 적다 — 아무것도 없을 때만 «소진» 이라고 한다.
+    // 여기 왔다면 (남은 무료분 + 크레딧)이 요청한 파일 수보다 적다. 아무것도 없을 때만 «소진» 이라고 한다.
     const balance = stmts.getCredits.get(pubkey);
     const credits = balance && balance.plan !== "free" ? balance.amount : 0;
     const have = [freeLeft > 0 ? `${freeLeft} free extraction(s)` : "", credits > 0 ? `${credits} credit(s)` : ""].filter(Boolean).join(" and ");
@@ -296,7 +296,7 @@ async function checkUsage(req, res, next) {
 async function anonQuotaGate(req, res, next) {
   if (await getUserPubkey(req)) return next();
   // 화면은 로그인 상태라고 믿는데(SDK) 서버 세션만 만료된 요청. 익명 무료분으로 조용히 처리하면
-  // 본인 계정의 크레딧·기록과 무관하게 돌아간다 — 본문을 읽기 전에 다시 로그인하라고 돌려보낸다.
+  // 본인 계정의 크레딧·기록과 무관하게 돌아간다. 본문을 읽기 전에 다시 로그인하라고 돌려보낸다.
   if (req.get("x-ghs-expect-session") === "1") {
     return res.status(401).json({ error: "Session expired", message: "Your session expired. Please login again.", needsLogin: true });
   }
@@ -361,13 +361,13 @@ app.use("/api/dgd", apiRateLimit);
 app.use("/api/sds", apiRateLimit);
 app.use("/api/un383", apiRateLimit);
 app.use("/api/payment", (req, res, next) => {
-  // The price lookup is pure arithmetic — no invoice, no phoenixd call, no DB —
+  // The price lookup is pure arithmetic, no invoice, no phoenixd call, no DB,
   // but the prefix mount put it under the payment limiter, which exists to
   // throttle invoice creation. The UI refetches the price on every file-count
   // change, so a handful of adjustments burned that budget and the endpoint
   // started answering 429 in the middle of the payment flow.
   // /check/ 도 같은 카브아웃: 모달이 3초마다 폴링(20/min)해 10/min 버킷을
-  // 넘겨 매 분 후반 ~30초는 429 — 결제 완료 표시가 그만큼 늦었다. check 는
+  // 넘겨 매 분 후반 ~30초는 429, 결제 완료 표시가 그만큼 늦었다. check 는
   // 인보이스도 phoenixd 쓰기도 만들지 않는 조회다.
   if (req.path.startsWith("/price/") || req.path.startsWith("/check/")) return apiRateLimit(req, res, next);
   return paymentRateLimit(req, res, next);
@@ -391,7 +391,7 @@ app.get("/api/payment/price/:count", (req, res) => {
 // Create invoice for batch (per-file pricing)
 // ⚠ body 의 pubkey 를 믿지 않는다: 존재만 보고 통과시키면 비로그인 클라이언트가
 //   임의 pubkey 로 phoenixd 인보이스를 남발할 수 있다. 세션 검증(requireAuth)을
-//   거쳐 req.verifiedPubkey 만 쓴다 — 다른 로그인 게이트 라우트와 동일.
+//   거쳐 req.verifiedPubkey 만 쓴다. 다른 로그인 게이트 라우트와 동일.
 app.post("/api/payment/create-batch", express.json(), requireAuth, async (req, res) => {
   const { fileCount } = req.body || {};
   const pubkey = req.verifiedPubkey;
@@ -468,7 +468,7 @@ async function phoenixdIsPaid(hash) {
     headers: { Authorization: phoenixdAuth() },
     signal: AbortSignal.timeout(10000),
   });
-  // 오류 응답을 «미결제» 로 읽지 않는다 — reconcile 이 만료 지난 인보이스를 미결제로 확인하면 닫기 때문이다.
+  // 오류 응답을 «미결제» 로 읽지 않는다. reconcile 이 만료 지난 인보이스를 미결제로 확인하면 닫기 때문이다.
   if (!resp.ok) throw new Error("phoenixd error: " + resp.status);
   const data = await resp.json();
   return !!data.isPaid;
@@ -549,7 +549,7 @@ function decodeFilename(name) {
 }
 
 const LANGUAGES = ["en", "ko", "ja", "zh", "de", "fr", "es", "pt", "th", "vi"];
-// language 는 프롬프트에 그대로 들어간다 — 목록 밖 값(긴 문자열·지시문)은 LLM 을 부르기 전에 돌려보낸다.
+// language 는 프롬프트에 그대로 들어간다. 목록 밖 값(긴 문자열·지시문)은 LLM 을 부르기 전에 돌려보낸다.
 function badLanguage(language) {
   return typeof language !== "string" || !LANGUAGES.includes(language);
 }
@@ -631,7 +631,7 @@ Rules:
           ? signalWordDanger : signalWordWarning,
         pictograms,
         hazardStatements: Array.isArray(ghsData.hazardStatements) ? ghsData.hazardStatements.map(String) : [],
-        // 12개로 자르던 것을 없앴다(2026-11-05). 안내 없이 잘린 문구는 라벨에서 사라진다 — 많으면 라벨이 2단·축소로 담는다.
+        // 12개로 자르던 것을 없앴다(2026-11-05). 안내 없이 잘린 문구는 라벨에서 사라진다. 많으면 라벨이 2단·축소로 담는다.
         precautionaryStatements: Array.isArray(ghsData.precautionaryStatements) ? ghsData.precautionaryStatements.map(String) : [],
         casNumber: ghsData.casNumber ? String(ghsData.casNumber) : null,
         chemicalFormula: ghsData.chemicalFormula ? String(ghsData.chemicalFormula) : null,
@@ -673,18 +673,18 @@ Extract transport information from MSDS/SDS Section 14 and return in ${langLabel
 Return a JSON object:
 {
   "productName": "string",
-  "unNumber": "string — UN four-digit number (e.g. UN1230) or 'Not regulated'",
-  "properShippingName": "string — official UN proper shipping name in ${langLabel}",
-  "hazardClass": "string — primary class (e.g. 3, 6.1, 8)",
-  "subsidiaryRisks": ["string — additional classes if any"],
-  "packingGroup": "string — I, II, or III, or null",
+  "unNumber": "string, UN four-digit number (e.g. UN1230) or 'Not regulated'",
+  "properShippingName": "string, official UN proper shipping name in ${langLabel}",
+  "hazardClass": "string, primary class (e.g. 3, 6.1, 8)",
+  "subsidiaryRisks": ["string, additional classes if any"],
+  "packingGroup": "string, I, II, or III, or null",
   "marinePollutant": "boolean",
-  "transportCategory": "string — ADR transport category if available, or null",
-  "specialProvisions": ["string — any special provision codes"],
+  "transportCategory": "string, ADR transport category if available, or null",
+  "specialProvisions": ["string, any special provision codes"],
   "tunnelRestrictionCode": "string or null",
-  "emergencyAction": "string — emergency response code if available, or null",
-  "additionalInfo": "string — any other transport-relevant notes, or null",
-  "notRegulated": "boolean — true if the substance is not classified as dangerous goods for transport",
+  "emergencyAction": "string, emergency response code if available, or null",
+  "additionalInfo": "string, any other transport-relevant notes, or null",
+  "notRegulated": "boolean, true if the substance is not classified as dangerous goods for transport",
   "language": "${language}"
 }
 
@@ -706,7 +706,7 @@ Rules:
     const data = extractJson(rawContent);
     if (!data || typeof data !== "object" || Array.isArray(data)) return { success: false, error: "Failed to parse AI response" };
 
-    // 모델은 불리언을 문자열로 내기도 한다 — Boolean("false") 는 true 라 규제 물질에 «NOT REGULATED» 가 찍혔다.
+    // 모델은 불리언을 문자열로 내기도 한다. Boolean("false") 는 true 라 규제 물질에 «NOT REGULATED» 가 찍혔다.
     const flag = (v) => v === true || (typeof v === "string" && v.trim().toLowerCase() === "true");
     const notRegulated = flag(data.notRegulated);
     // 빈 응답을 «규제 대상 아님» 으로 채워 성공시키지 않는다.
@@ -932,14 +932,14 @@ Return JSON:
 {
   "productName": "string",
   "unNumber": "string (e.g. UN1230)",
-  "properShippingName": "string — official IATA shipping name",
+  "properShippingName": "string, official IATA shipping name",
   "hazardClass": "string",
   "subsidiaryRisks": ["string"],
   "packingGroup": "string or null",
-  "quantity": "string — net quantity per package if found, or null",
-  "packagingInstructions": "string — IATA packing instruction number if found, or null",
-  "authorization": "string — special permit or approval if needed, or null",
-  "additionalHandling": "string — additional handling info, or null",
+  "quantity": "string, net quantity per package if found, or null",
+  "packagingInstructions": "string, IATA packing instruction number if found, or null",
+  "authorization": "string, special permit or approval if needed, or null",
+  "additionalHandling": "string, additional handling info, or null",
   "emergencyPhone": "string or null",
   "marinePollutant": false,
   "radioactive": false,
@@ -1003,12 +1003,12 @@ Extract information for a UN38.3 Transport Document Summary from this test repor
 
 Return JSON:
 {
-  "productName": "string — battery or product name",
+  "productName": "string, battery or product name",
   "manufacturer": "string",
-  "batteryType": "string — e.g. Lithium Ion, Lithium Metal, etc.",
-  "wattHourRating": "string — Wh rating per cell/battery, or null",
-  "lithiumContent": "string — grams of lithium per cell/battery, or null",
-  "unNumber": "string — UN3480, UN3481, UN3090, or UN3091",
+  "batteryType": "string, e.g. Lithium Ion, Lithium Metal, etc.",
+  "wattHourRating": "string, Wh rating per cell/battery, or null",
+  "lithiumContent": "string, grams of lithium per cell/battery, or null",
+  "unNumber": "string, UN3480, UN3481, UN3090, or UN3091",
   "properShippingName": "string",
   "hazardClass": "9",
   "packingGroup": "null",
@@ -1022,8 +1022,8 @@ Return JSON:
     "T.7 Overcharge: Pass/Fail/Not tested",
     "T.8 Forced Discharge: Pass/Fail/Not tested"
   ],
-  "testLab": "string — testing laboratory name, or null",
-  "testDate": "string — date of testing, or null",
+  "testLab": "string, testing laboratory name, or null",
+  "testDate": "string, date of testing, or null",
   "additionalInfo": "string or null",
   "language": "${lang}"
 }
@@ -1039,7 +1039,7 @@ batchRoute("/api/un383/extract-batch", un383Prompt, "UN383", "un383");
 
 // Health
 // llm 카운터를 같이 낸다. 추출이 로컬에서 도는지 유료 폴백으로 새고 있는지는
-// 응답만 봐서는 구분이 안 된다 — 둘 다 정상적인 JSON 을 돌려주기 때문이다.
+// 응답만 봐서는 구분이 안 된다. 둘 다 정상적인 JSON 을 돌려주기 때문이다.
 // 이게 없으면 "로컬로 바꿨다"는 기억만 남고 실제로는 계속 과금될 수 있다.
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "ghs-label-maker", llm: llmStats }));
 
@@ -1054,12 +1054,12 @@ app.get("/api/plans", (_req, res) => res.json(PLANS));
 //   ⚠ 이 목록은 App.tsx 의 <Route path> 와 짝이다. 한쪽만 늘리면 다시 404 가 난다.
 //   값은 그 페이지의 <h1> 제목. 셸(index.html)의 canonical·og:url·title 이 홈으로
 //   굳어 있어 그대로 보내면 두 페이지가 «홈의 중복» 으로 선언된다(Lighthouse canonical
-//   실패, 2026-09-29 실측) — 라우트별로 그 값들만 바꿔 보낸다.
+//   실패, 2026-09-29 실측), 라우트별로 그 값들만 바꿔 보낸다.
 const SPA_ROUTES = { "/terms": "Terms of Service", "/privacy": "Privacy Policy" };
 const SHELL_PATH = path.join(__dirname, "../dist/index.html");
 for (const [route, title] of Object.entries(SPA_ROUTES)) {
   const url = `https://ghs.txid.uk${route}`;
-  const fullTitle = `${title} — GHS Label Generator`;
+  const fullTitle = `${title} | GHS Label Generator`;
   app.get(route, (_req, res) => {
     const html = fs.readFileSync(SHELL_PATH, "utf8")
       .replace(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="${url}"`)
@@ -1072,20 +1072,20 @@ for (const [route, title] of Object.entries(SPA_ROUTES)) {
 }
 
 // 인쇄 전용 /print(src/pages/print-label.tsx). 라벨 데이터가 주소 # 뒤에 실려 오는 화면이라
-// 색인할 내용이 없다 — SPA_ROUTES(색인 대상)에 넣지 않고 200 + noindex 로만 준다.
+// 색인할 내용이 없다. SPA_ROUTES(색인 대상)에 넣지 않고 200 + noindex 로만 준다.
 app.get("/print", (_req, res) => {
   res.set("X-Robots-Tag", "noindex").sendFile(SHELL_PATH);
 });
 
 // 없는 API 경로는 JSON 404. 아래 catch-all 은 앱 셸 HTML 을 주는데, /api/* 를 부르는 쪽은 JSON 을
-// 기대한다(2026-11-12). GET 외 메서드도 여기서 받는다 — 안 그러면 Express 기본 «Cannot POST» HTML.
+// 기대한다(2026-11-12). GET 외 메서드도 여기서 받는다. 안 그러면 Express 기본 «Cannot POST» HTML.
 app.all("/api/{*splat}", (_req, res) => {
   res.status(404).json({ error: "Not found" });
 });
 
 // 없는 경로 fallback.
 // ⚠ 200 이 아니라 404 로 준다. 실제 페이지(/, /index.html)는
-// 위의 express.static 이, SPA 라우트는 바로 위 화이트리스트가 처리한다 — 여기까지
+// 위의 express.static 이, SPA 라우트는 바로 위 화이트리스트가 처리한다. 여기까지
 // 온 경로는 존재하지 않는 것이다. 200 을 주면 검색엔진이 오타 URL 을 정상 페이지로
 // 색인하고 링크 검사도 깨진 링크를 못 잡는다(soft-404).
 // 화면은 그대로 앱 셸을 보여주되 상태 코드만 진실을 말하게 한다.
@@ -1095,10 +1095,10 @@ app.get("/{*splat}", (_req, res) => {
 
 // ─── Error handler ───
 // multer 에러(비 PDF·10MB 초과·11개 이상)가 Express 기본 핸들러로 떨어지면
-// HTML 500 + 전체 스택트레이스(서버 절대경로 포함)가 그대로 나간다 — VPS pm2
+// HTML 500 + 전체 스택트레이스(서버 절대경로 포함)가 그대로 나간다. VPS pm2
 // 에는 NODE_ENV 가 없어 non-production 취급이다(위 CORS 주석 참조). JSON 을
 // 기대하는 프론트를 위해 상태코드와 본문을 바로잡는다.
-// eslint 없음 — next 는 4-인자 시그니처(에러 미들웨어 판별)를 위해 필요하다.
+// eslint 없음. next 는 4-인자 시그니처(에러 미들웨어 판별)를 위해 필요하다.
 app.use((err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
     return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: err.message });
