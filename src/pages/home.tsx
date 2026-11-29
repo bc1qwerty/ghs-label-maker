@@ -125,7 +125,7 @@ export default function Home() {
       setConfirmDeleteId(null);
       setTimeout(focusVisibleHistoryList, 0);
     } catch {
-      setHistoryError("Couldn't delete this entry. Please try again.");
+      setHistoryError("Couldn't delete this entry. Try again.");
     }
   };
 
@@ -186,7 +186,7 @@ export default function Home() {
   // there is no header login button either, so say so instead of doing nothing.
   const requestLogin = (reason?: string) => {
     if (!window.txidAuth?.openLogin) {
-      setApiError("Login widget failed to load. Please reload the page and try again.");
+      setApiError("Login widget failed to load. Reload the page.");
       return;
     }
     if (reason) setApiError(reason);
@@ -196,7 +196,7 @@ export default function Home() {
   const handleGenerate = async () => {
     if (files.length === 0) return;
     if (!userPubkey) {
-      requestLogin("Please login with Lightning wallet first (top-right button).");
+      requestLogin("Log in with a Lightning wallet first (top right).");
       return;
     }
     setProcessingStatus("processing");
@@ -227,7 +227,7 @@ export default function Home() {
       });
 
       if (response.status === 401) {
-        requestLogin("Your session expired. Please login again.");
+        requestLogin("Session expired. Log in again.");
         setProcessingStatus("idle");
         return;
       }
@@ -236,11 +236,11 @@ export default function Home() {
         const err = await response.json().catch(() => ({})) as { needsLogin?: boolean; message?: string; credits?: number; freeRemaining?: number };
         if (err.needsLogin) {
           // SDK 는 로그인 상태인데 서버 세션만 만료된 경우에도 needsLogin 이 온다. 결제창이 아니라 로그인 창.
-          requestLogin(userPubkey ? "Your session expired. Please login again." : "Free trial exhausted. Please login and purchase credits.");
+          requestLogin(userPubkey ? "Session expired. Log in again." : "Free trial used up. Log in and buy credits.");
         } else {
           // 무료분이나 크레딧이 남았는데 파일 수가 더 많은 경우는 서버가 그 사실을 문구로 준다.
           const have = (err.credits || 0) + (err.freeRemaining || 0);
-          setApiError(have > 0 && err.message ? err.message : "Free trial exhausted. Please purchase credits.");
+          setApiError(have > 0 && err.message ? err.message : "Free trial used up. Buy credits to continue.");
           setShortfall(Math.max(1, files.length - have));
           setNeedsPayment(true);
         }
@@ -261,7 +261,7 @@ export default function Home() {
       // 크레딧·사용 수·기록은 추출로 바뀐다. 새로고침 없이 다시 읽는다.
       fetchUserInfo();
     } catch (err) {
-      setApiError("Network error. Please check your connection and try again.");
+      setApiError("Network error. Check your connection and retry.");
       setProcessingStatus("idle");
     }
   };
@@ -365,7 +365,7 @@ export default function Home() {
       pdf.save(pdfFilename);
     } catch (err) {
       console.error("PDF generation failed:", err);
-      setPdfError("Could not generate the PDF. Please try again.");
+      setPdfError("Could not generate the PDF. Try again.");
     } finally {
       setIsGeneratingPdf(false);
     }
@@ -453,7 +453,7 @@ export default function Home() {
                 {/* Notice */}
                 <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs text-muted-foreground leading-relaxed">
                   <p className="font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Free Trial</p>
-                  <p>Your first 3 extractions are free, sign in with a Lightning wallet, no payment needed. After that, pay per use with Bitcoin Lightning. No subscriptions, no hidden fees.</p>
+                  <p>First 3 extractions are free after a Lightning wallet sign-in. Then pay per use over Lightning, no subscription.</p>
                 </div>
 
                 {/* How it works */}
@@ -527,11 +527,11 @@ export default function Home() {
                 </CardTitle>
                 <CardDescription>
                   {{
-                    ghs: "Upload MSDS/SDS PDF files. Up to 10 files.",
-                    transport: "Upload MSDS/SDS PDF files. Up to 10 files.",
-                    dgd: "Upload MSDS/SDS PDF files for DGD extraction. Up to 10 files.",
-                    "sds-convert": "Upload old-format MSDS PDFs to convert. Up to 10 files.",
-                    un383: "Upload battery test reports or MSDS PDFs. Up to 10 files.",
+                    ghs: "MSDS/SDS PDFs, up to 10 files.",
+                    transport: "MSDS/SDS PDFs, up to 10 files.",
+                    dgd: "MSDS/SDS PDFs for the DGD, up to 10 files.",
+                    "sds-convert": "Old-format MSDS PDFs, up to 10 files.",
+                    un383: "Battery test reports or MSDS PDFs, up to 10 files.",
                   }[mode]}
                 </CardDescription>
               </CardHeader>
@@ -758,7 +758,7 @@ export default function Home() {
                   <div className="rounded-lg border bg-card p-4 text-center space-y-3">
                     <div className="text-3xl">⚡</div>
                     <p className="text-sm font-semibold">Lightning Login</p>
-                    <p className="text-xs text-muted-foreground">Sign in with your Bitcoin Lightning wallet to track usage and purchase credits.</p>
+                    <p className="text-xs text-muted-foreground">Sign in with a Lightning wallet to track usage and buy credits.</p>
                     <Button size="sm" className="w-full" onClick={() => requestLogin()}>
                       Login
                     </Button>

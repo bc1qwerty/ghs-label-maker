@@ -214,7 +214,7 @@ export function PaymentModal({ pubkey, fileCount, onClose, onPaid }: PaymentModa
 
                 <div className="relative py-2">
                   <div className="absolute inset-0 flex items-center"><div className="w-full border-t"></div></div>
-                  <div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground">or buy a plan for bulk savings</span></div>
+                  <div className="relative flex justify-center"><span className="bg-card px-3 text-xs text-muted-foreground">or buy a plan (cheaper per use)</span></div>
                 </div>
               </div>
             )}
@@ -300,7 +300,7 @@ export function PaymentModal({ pubkey, fileCount, onClose, onPaid }: PaymentModa
 
             {expired ? (
               <p className="text-sm text-destructive text-center" role="alert" data-testid="invoice-expired">
-                This invoice has expired. Go back and create a new one, do not pay this one.
+                Invoice expired. Do not pay it; go back and create a new one.
               </p>
             ) : (
               <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground">
