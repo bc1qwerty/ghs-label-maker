@@ -10,6 +10,11 @@
 #     VPS ~/ghs-label-maker/.env (exec cwd) on boot, so restarts and reboots are safe going forward.
 set -euo pipefail
 
+# 맥 기본 node(26)는 better-sqlite3 ABI 가 안 맞아 시험이 실패한다. node@24 가 있으면 그것으로.
+NODE24=/opt/homebrew/opt/node@24/bin
+if [ -x "$NODE24/node" ]; then export PATH="$NODE24:$PATH"; fi
+echo "==> node $(node --version)"
+
 VPS="${VPS_HOST:-vps}"
 SRC="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck disable=SC2088  # 여기서는 확장되면 안 된다. rsync 의 `호스트:경로` 와
