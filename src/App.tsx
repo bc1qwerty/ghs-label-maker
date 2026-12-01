@@ -36,7 +36,7 @@ function App() {
       const saved = localStorage.getItem("theme");
       if (saved) return saved === "dark";
     } catch {}
-    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return true; // 함대 기본은 어둡게(2026-12-01). 라이트는 고른 사람만.
   });
 
   React.useEffect(() => {
