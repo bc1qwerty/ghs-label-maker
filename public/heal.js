@@ -14,6 +14,8 @@
   function heal(url) {
     if (same(url) && bad.indexOf(url) < 0) bad.push(url);
     if (timer) return;
+    // Known to be offline: nothing to fetch again, and nothing is wrong with the cached copies.
+    if (navigator.onLine === false) return;
     try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch { return; }
     // 한 번에 여러 파일이 깨지므로 잠깐 모았다가 한꺼번에.
     timer = setTimeout(async function () {
@@ -21,12 +23,18 @@
         [].map.call(document.querySelectorAll('script[src],link[rel=stylesheet],link[rel=modulepreload]'), function (el) { return el.src || el.href; }),
         performance.getEntriesByType('resource').map(function (e) { return e.name; })
       ).filter(function (u, i, a) { return same(u) && ASSET.test(u) && a.indexOf(u) === i; });
+      // Taken out of the caches, but held here: if this turns out to be a dead connection they go back.
+      var held = [];
       try {
         if (window.caches) {
           var ks = await caches.keys();
           await Promise.all(ks.map(async function (k) {
             var c = await caches.open(k);
-            return Promise.all(urls.map(function (u) { return c.delete(u, { ignoreSearch: false }); }));
+            return Promise.all(urls.map(async function (u) {
+              var r = await c.match(u, { ignoreSearch: false });
+              if (r) held.push([c, u, r]);
+              return c.delete(u, { ignoreSearch: false });
+            }));
           }));
         }
       } catch { /* 캐시를 못 열어도 다시 받고 새로 연다 */ }
@@ -37,6 +45,8 @@
       // (서비스 워커가 없을 때). 그대로 두고, 나중에 진짜 고장이면 다시 고칠 수 있게 표시도 지운다.
       if (bad.length && !bad.some(function (u) { return answered[urls.indexOf(u)]; })) {
         timer = 0; bad = [];
+        // Offline with a service worker: the copies just removed are the only ones. Put them back.
+        try { await Promise.all(held.map(function (h) { return h[0].put(h[1], h[2]); })); } catch { /* best effort */ }
         try { sessionStorage.removeItem(KEY); } catch { /* 없으면 그만 */ }
         return;
       }
