@@ -202,3 +202,10 @@
     break-before: page;
   }
 }
+
+/* Fleet rule (2026-12-03): no scrollbars on touch screens or in the installed app. Scrolling still works; a mouse on a
+   desktop browser keeps them. */
+@media (pointer: coarse), (display-mode: standalone) {
+  * { scrollbar-width: none !important; }
+  *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+}
