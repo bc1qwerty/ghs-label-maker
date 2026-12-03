@@ -205,7 +205,23 @@
 
 /* Fleet rule (2026-12-03): no scrollbars on touch screens or in the installed app. Scrolling still works; a mouse on a
    desktop browser keeps them. */
+/* Scrollbars (fleet rule, 2026-12-04): the page's own scrollbar is hidden everywhere, the orange line along the top
+   shows how far down a long page is. Scroll areas inside the page keep their scrollbar with a mouse (wide tables,
+   code, panels: otherwise nothing says there is more) and hide it on touch screens and in the installed app. */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
 @media (pointer: coarse), (display-mode: standalone) {
   * { scrollbar-width: none !important; }
   *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
 }
+/* Reading position: CSS only (a scroll-driven animation on the page's scroll). Where the page does not scroll (app
+   screens) the timeline is inactive and the line stays at zero width; browsers without the feature show none. */
+@supports (animation-timeline: scroll()) {
+  body::after {
+    content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 2px; background: #f7931a;
+    transform-origin: 0 50%; transform: scaleX(0); z-index: 2147483000; pointer-events: none;
+    animation: txid-read-position linear both; animation-timeline: scroll(root block);
+  }
+  @keyframes txid-read-position { to { transform: scaleX(1); } }
+}
+@media print { body::after { display: none; } }
