@@ -2,7 +2,7 @@ import React from "react";
 import {
   Upload, FileText, AlertTriangle, Printer,
   RotateCcw, CheckCircle, XCircle, Loader2,
-  Download, Files, X
+  Download, Files, X, Zap
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -703,7 +703,7 @@ export default function Home() {
             {userPubkey && userInfo && (
               <div className="hidden lg:flex xl:hidden items-center justify-between rounded-lg border bg-card p-3 text-xs">
                 <div className="flex items-center gap-4">
-                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">⚡ {userPubkey.slice(0, 8)}...</span>
+                  <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-semibold"><Zap className="size-3" aria-hidden="true" />{userPubkey.slice(0, 8)}...</span>
                   <span><strong>{userInfo.credits || userInfo.freeRemaining}</strong> {userInfo.credits > 0 ? "credits" : "free left"}</span>
                   <span><strong>{userInfo.totalUsed}</strong> used</span>
                 </div>
@@ -756,7 +756,7 @@ export default function Home() {
                   </div>
                 ) : (
                   <div className="rounded-lg border bg-card p-4 text-center space-y-3">
-                    <div className="text-3xl">⚡</div>
+                    <Zap className="mx-auto size-7 text-muted-foreground" aria-hidden="true" />
                     <p className="text-sm font-semibold">Lightning Login</p>
                     <p className="text-xs text-muted-foreground">Sign in with a Lightning wallet to track usage and buy credits.</p>
                     <Button size="sm" className="w-full" onClick={() => requestLogin()}>
