@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, Settings } from "lucide-react";
 
 // 쪽마다 따로 받는다. 한 묶음(412KB)이던 때는 약관·개인정보·인쇄 쪽도 홈의 라벨 도구 코드를
 // 통째로 받았다(그 쪽에서 안 쓰는 JS ~230KB, 2026-11-12). 셸(React·라우터·쿼리·UI)만 메인 묶음에.
@@ -46,6 +47,19 @@ function App() {
     root.classList.toggle("light", !isDark);
   }, [isDark]);
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsMount, setSettingsMount] = useState<HTMLElement | null>(null);
+  const settingsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { setSettingsMount(document.getElementById("ghs-settings-mount")); }, []);
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const down = (e: PointerEvent) => { if (!settingsRef.current?.contains(e.target as Node)) setSettingsOpen(false); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setSettingsOpen(false); };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [settingsOpen]);
+
   const toggleTheme = () => {
     setIsDark((prev) => {
       const next = !prev;
@@ -63,13 +77,30 @@ function App() {
         <Toaster />
       </TooltipProvider>
 
-      <button
-        onClick={toggleTheme}
-        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-        className="print:hidden fixed bottom-5 right-5 z-50 flex items-center justify-center w-10 h-10 rounded-full border border-border bg-card text-foreground shadow-md hover:bg-accent transition-colors"
-      >
-        {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-      </button>
+      {/* Settings gear in the top bar (index.html #ghs-settings-mount): theme and the tip link. It replaced the floating theme button. */}
+      {settingsMount && createPortal(
+        <div ref={settingsRef} className="relative">
+          <button
+            onClick={() => setSettingsOpen((v) => !v)}
+            aria-label="Settings"
+            aria-expanded={settingsOpen}
+            aria-controls={settingsOpen ? "ghs-settings" : undefined}
+            className="flex items-center justify-center w-9 h-9 rounded-full border border-border bg-card text-foreground hover:bg-accent transition-colors"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+          {settingsOpen && (
+            <div id="ghs-settings" className="absolute right-0 top-full mt-2 z-50 min-w-44 rounded-lg border border-border bg-card text-foreground p-1 shadow-md">
+              <button onClick={toggleTheme} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-accent transition-colors">
+                {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                {isDark ? "Switch to light mode" : "Switch to dark mode"}
+              </button>
+              <a href="https://api.txid.uk/tip?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors">Send a tip</a>
+            </div>
+          )}
+        </div>,
+        settingsMount,
+      )}
     </QueryClientProvider>
   );
 }
