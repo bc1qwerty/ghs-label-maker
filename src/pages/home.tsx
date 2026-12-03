@@ -908,6 +908,7 @@ export default function Home() {
           <nav className="flex flex-wrap gap-4">
             <a href="/terms" className="hover:text-primary transition-colors">Terms of Service</a>
             <a href="/privacy" className="hover:text-primary transition-colors">Privacy Policy</a>
+            <a href="https://api.txid.uk/tip?src=ghs&lang=en" rel="noopener" className="hover:text-primary transition-colors">Send a tip</a>
             <a href="mailto:admin@txid.uk" className="hover:text-primary transition-colors">Contact</a>
           </nav>
         </div>
