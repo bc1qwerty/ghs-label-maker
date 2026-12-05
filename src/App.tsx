@@ -92,7 +92,7 @@ function App() {
             <Settings className="w-4 h-4" />
           </button>
           {settingsOpen && (
-            <div id="ghs-settings" className="absolute right-0 top-full mt-2 z-50 min-w-44 rounded-lg border border-border bg-card text-foreground p-1 shadow-md">
+            <div id="ghs-settings" className="absolute right-0 top-full mt-2 z-50 min-w-56 rounded-lg border border-border bg-card text-foreground p-1 shadow-md">
               <button onClick={toggleTheme} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-accent transition-colors">
                 {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                 {isDark ? "Switch to light mode" : "Switch to dark mode"}
