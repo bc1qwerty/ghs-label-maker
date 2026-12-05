@@ -101,6 +101,7 @@ function App() {
                 <button onClick={() => { setSettingsOpen(false); install(); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-accent transition-colors">Install app</button>
               )}
               <a href="https://api.txid.uk/tip?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors">Send a tip</a>
+              <a href="https://api.txid.uk/contact?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors">Contact</a>
             </div>
           )}
         </div>,
