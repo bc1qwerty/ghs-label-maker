@@ -4,7 +4,7 @@ import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Sun, Moon, Settings } from "lucide-react";
+import { Sun, Moon, Settings, Download, Coins, MessageSquare } from "lucide-react";
 import { install, useInstallOffer } from "@/lib/install-offer";
 
 // 쪽마다 따로 받는다. 한 묶음(412KB)이던 때는 약관·개인정보·인쇄 쪽도 홈의 라벨 도구 코드를
@@ -98,10 +98,10 @@ function App() {
                 {isDark ? "Switch to light mode" : "Switch to dark mode"}
               </button>
               {canInstall && (
-                <button onClick={() => { setSettingsOpen(false); install(); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-accent transition-colors">Install app</button>
+                <button onClick={() => { setSettingsOpen(false); install(); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-accent transition-colors"><Download className="w-4 h-4" />Install app</button>
               )}
-              <a href="https://api.txid.uk/tip?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors">Send a tip</a>
-              <a href="https://api.txid.uk/contact?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors">Contact</a>
+              <a href="https://api.txid.uk/tip?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"><Coins className="w-4 h-4" />Send a tip</a>
+              <a href="https://api.txid.uk/contact?src=ghs&lang=en" rel="noopener" className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors"><MessageSquare className="w-4 h-4" />Contact</a>
             </div>
           )}
         </div>,
