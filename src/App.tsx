@@ -46,6 +46,8 @@ function App() {
     // .light 도 붙인다. index.html 의 상단 띠가 OS 다크 규칙을 이것으로 끈다.
     root.classList.toggle("dark", isDark);
     root.classList.toggle("light", !isDark);
+    // The shared login widget reads data-theme; without it its button stayed dark-styled on the light bar.
+    root.setAttribute("data-theme", isDark ? "dark" : "light");
   }, [isDark]);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
