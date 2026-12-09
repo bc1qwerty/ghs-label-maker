@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "GHS & Transport Label Generator",
-  "short_name": "GHS Label",
+  "name": "GHS",
+  "short_name": "GHS",
   "description": "GHS hazard labels and UN transport labels from MSDS/SDS PDFs.",
   "start_url": "/",
   "scope": "/",
