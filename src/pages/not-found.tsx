@@ -4,21 +4,21 @@ import { Link } from "wouter";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gray-50">
+    <main className="min-h-screen w-full flex items-center justify-center bg-background text-foreground">
       <Card className="w-full max-w-md mx-4">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2">
-            <AlertCircle className="h-8 w-8 text-red-500" />
-            <h1 className="text-2xl font-bold text-gray-900">404 Page Not Found</h1>
+            <AlertCircle className="h-8 w-8 text-destructive" aria-hidden="true" />
+            <h1 className="text-2xl font-bold">404 Page Not Found</h1>
           </div>
 
           <p className="mt-4 text-sm">
-            <Link href="/" className="text-gray-600 hover:text-primary transition-colors">
+            <Link href="/" className="underline underline-offset-2 hover:text-primary transition-colors">
               &larr; Back to GHS Label Maker
             </Link>
           </p>
         </CardContent>
       </Card>
-    </div>
+    </main>
   );
 }
