@@ -9,6 +9,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { execFile } from "node:child_process";
 
 const LOCAL_URL = process.env.LLM_LOCAL_URL || "http://127.0.0.1:8080/v1/chat/completions";
 const LOCAL_MODEL = process.env.LLM_LOCAL_MODEL || "local";
@@ -29,7 +31,41 @@ const getAnthropic = () => (_anthropic ??= new Anthropic({ apiKey: process.env.A
 
 // 관측용 카운터. /api/health 가 노출한다. 폴백이 조용히 상시화되면
 // "로컬로 바꿨다"는 말만 남고 실제로는 계속 과금되는 상태가 되기 때문이다.
-export const llmStats = { local: 0, fallback: 0, failed: 0, lastFallbackReason: null, lastFallbackAt: 0 };
+export const llmStats = { local: 0, fallback: 0, failed: 0, capped: 0, lastFallbackReason: null, lastFallbackAt: 0 };
+
+// A daily ceiling on the paid fallback (2026-12-13). The anonymous allowance is per IP, so a crowd of addresses could
+// each take its free extractions while the Mac is down and every one of them would be billed. Requests that carry no
+// paid part stop at FREE_CAP fallbacks a day (they are told to try later; the local model takes them again once it is
+// back); a paid request goes on up to PAID_CAP, a ceiling on the bill rather than a limit anyone should meet. The count
+// is per UTC day like the usage ledger, and is read back from the ledger after a restart. The first refusal of the day
+// goes to the notification hub.
+const FREE_CAP = Number(process.env.LLM_FALLBACK_FREE_CAP || 100);
+const PAID_CAP = Number(process.env.LLM_FALLBACK_PAID_CAP || 1500);
+export const llmContext = new AsyncLocalStorage();   // index.js runs each admitted request in { paid: boolean }
+const day = { key: "", total: 0, told: false };
+function today() {
+  const key = new Date().toISOString().slice(0, 10);
+  if (day.key !== key) {
+    let n = 0;
+    try {
+      const svc = process.env.AI_SERVICE_NAME || "ghs-label-maker";
+      n = fs.readFileSync(path.join(os.homedir(), ".ai-usage", `${key}.jsonl`), "utf8").split("\n").filter((l) => l.includes(`"service":"${svc}"`)).length;
+    } catch { /* no ledger yet today */ }
+    Object.assign(day, { key, total: n, told: false });
+  }
+  return day;
+}
+export class FallbackCapped extends Error {
+  constructor() { super("The extraction service is busy. Please try again later."); this.name = "FallbackCapped"; }
+}
+function notifyCap(paid, count) {
+  if (day.told) return;
+  day.told = true;
+  const hub = process.env.HUB_NOTIFY || "/usr/local/lib/txid/hub-notify.sh";
+  if (!fs.existsSync(hub)) return;
+  const msg = `🟠 ghs: Claude 대체 하루 상한에 닿았다\n오늘 ${count}회(무료 상한 ${FREE_CAP}, 결제 상한 ${PAID_CAP}). ${paid ? "결제 요청까지 막히기 시작했다." : "무료 요청은 로컬 모델이 살아날 때까지 «잠시 뒤» 로 돌린다."} 맥 MLX·역터널을 볼 것.`;
+  execFile("/bin/bash", ["-c", `. "$0"; hub_notify "$1"`, hub, msg], { timeout: 20_000 }, () => {});
+}
 
 async function callLocal(prompt, maxTokens) {
   const ctl = new AbortController();
@@ -120,6 +156,14 @@ export async function complete(prompt, maxTokens, logTag = "llm") {
       console.error(`[${logTag}] local LLM failed and fallback is off: ${reason}`);
       throw err;
     }
+    const paid = !!llmContext.getStore()?.paid, d = today();
+    if (d.total >= (paid ? PAID_CAP : FREE_CAP)) {
+      llmStats.capped++;
+      console.error(`[${logTag}] local LLM failed (${reason}); fallback refused: ${d.total} today, cap ${paid ? PAID_CAP : FREE_CAP}`);
+      notifyCap(paid, d.total);
+      throw new FallbackCapped();
+    }
+    d.total++;
     console.warn(`[${logTag}] local LLM failed (${reason}), falling back to ${FALLBACK_MODEL}`);
     llmStats.fallback++;
     llmStats.lastFallbackReason = reason;

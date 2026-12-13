@@ -9,7 +9,7 @@ import Database from "better-sqlite3";
 import { randomBytes } from "node:crypto";
 import { createDb, countAnonByIp, loadIpSecret, pseudonymizeOldAnonIps } from "./db.js";
 import { PLANS, isValidBatchCount, trackUsage, calcBatchPrice, settlePayment, reconcilePendingPayments, recordUsage as recordUsageImpl, reserve as reserveImpl, settlePaidUsage as settlePaidUsageImpl, refundStaleReservations } from "./payments.js";
-import { complete, extractJson, llmStats } from "./llm.js";
+import { complete, extractJson, llmStats, llmContext, FallbackCapped } from "./llm.js";
 import { getClientIp, crossOriginGuard } from "./client-ip.js";
 import { isDangerWord, normalizeGhsData, pdfBytes, shapeDocument } from "./ghs-normalize.js";
 
@@ -175,6 +175,9 @@ function noteFailures(ip, n) {
 
 function admitUsage(req, res, next, ip, authInfo) {
   req.authInfo = authInfo;
+  // The rest of the request (the extraction and its LLM calls) runs knowing whether it carries a paid part: the daily
+  // ceiling on the paid Claude fallback is lower for free extractions (llm.js FREE_CAP).
+  const nextInContext = () => llmContext.run({ paid: authInfo.type === "paid" }, next);
   const fileCount = authInfo.fileCount || 0;
   // 무료로 잡아 둔 건수: 무료·익명은 전부, 유료는 묶음 앞쪽의 무료분(freePart)만.
   const freePart = authInfo.type === "paid" ? (authInfo.freePart || 0) : fileCount;
@@ -218,7 +221,7 @@ function admitUsage(req, res, next, ip, authInfo) {
       else blockedPaid.delete(authInfo.pubkey);
     }
   });
-  return next();
+  return nextInContext();
 }
 
 async function checkUsage(req, res, next) {
@@ -641,7 +644,7 @@ Rules:
     };
   } catch (err) {
     console.error(`[GHS] API error for ${filename}:`, err.message);
-    return { success: false, error: "Failed to extract GHS information." };
+    return { success: false, error: err instanceof FallbackCapped ? err.message : "Failed to extract GHS information." };
   } finally { releaseAiSlot(); }
 }
 
@@ -733,7 +736,7 @@ Rules:
     };
   } catch (err) {
     console.error(`[TRANSPORT] API error for ${filename}:`, err.message);
-    return { success: false, error: "Failed to extract transport information." };
+    return { success: false, error: err instanceof FallbackCapped ? err.message : "Failed to extract transport information." };
   } finally { releaseAiSlot(); }
 }
 
@@ -891,7 +894,7 @@ async function extractWithPrompt(buffer, language, filename, systemPrompt, logTa
     return { success: true, data };
   } catch (err) {
     console.error(`[${logTag}] API error for ${filename}:`, err.message);
-    return { success: false, error: `Failed to extract ${logTag} information.` };
+    return { success: false, error: err instanceof FallbackCapped ? err.message : `Failed to extract ${logTag} information.` };
   } finally { releaseAiSlot(); }
 }
 
